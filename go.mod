@@ -5,7 +5,7 @@ go 1.26.3
 toolchain go1.27.4
 
 require (
-	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/muesli/termenv v0.16.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
