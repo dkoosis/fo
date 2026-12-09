@@ -20,13 +20,12 @@ func TestParseStream_Behavior(t *testing.T) {
 		wantPassed      int
 		wantFailed      int
 		wantSkipped     int
-		wantStatus      Status
 		wantCoverage    float64
 		wantPanicked    bool
 		wantPackages    int
 	}{
 		{
-			name: "pass/fail aggregation and package status",
+			name: "pass/fail aggregation",
 			inputLines: []string{
 				`{"Time":"2024-01-01T00:00:00Z","Action":"run","Package":"example.com/pkg","Test":"TestA"}`,
 				`{"Time":"2024-01-01T00:00:00Z","Action":"pass","Package":"example.com/pkg","Test":"TestA","Elapsed":0.1}`,
@@ -39,7 +38,6 @@ func TestParseStream_Behavior(t *testing.T) {
 			wantPackageName: "example.com/pkg",
 			wantPassed:      1,
 			wantFailed:      1,
-			wantStatus:      StatusFail,
 		},
 		{
 			name: "coverage is parsed from output",
@@ -54,7 +52,6 @@ func TestParseStream_Behavior(t *testing.T) {
 			wantPackageName: "example.com/pkg",
 			wantPassed:      1,
 			wantCoverage:    85.3,
-			wantStatus:      StatusPass,
 		},
 		{
 			name: "panic output marks package as panicked",
@@ -69,7 +66,6 @@ func TestParseStream_Behavior(t *testing.T) {
 			wantPackageName: "example.com/pkg",
 			wantFailed:      1,
 			wantPanicked:    true,
-			wantStatus:      StatusFail,
 		},
 		{
 			name: "malformed lines are skipped and counted",
@@ -84,7 +80,6 @@ func TestParseStream_Behavior(t *testing.T) {
 			wantPackages:    1,
 			wantPackageName: "x",
 			wantPassed:      1,
-			wantStatus:      StatusPass,
 		},
 		{
 			name: "package with no test activity is skipped",
@@ -125,9 +120,6 @@ func TestParseStream_Behavior(t *testing.T) {
 			}
 			if got.Skipped != tt.wantSkipped {
 				t.Fatalf("skipped = %d, want %d", got.Skipped, tt.wantSkipped)
-			}
-			if tt.wantStatus != "" && got.Status() != tt.wantStatus {
-				t.Fatalf("status = %q, want %q", got.Status(), tt.wantStatus)
 			}
 			if tt.wantCoverage > 0 && (got.Coverage < tt.wantCoverage-0.01 || got.Coverage > tt.wantCoverage+0.01) {
 				t.Fatalf("coverage = %.2f, want %.2f", got.Coverage, tt.wantCoverage)

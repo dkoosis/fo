@@ -15,8 +15,8 @@ func TestSaveFullLog_WritesCompleteInput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveFullLog: %v", err)
 	}
-	if path != FullLogPath() {
-		t.Fatalf("path = %q, want %q", path, FullLogPath())
+	if want := newStateStore().fullLogPath(); path != want {
+		t.Fatalf("path = %q, want %q", path, want)
 	}
 	got, err := os.ReadFile(path)
 	if err != nil {

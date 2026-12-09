@@ -9,19 +9,10 @@ import (
 	"github.com/dkoosis/fo/pkg/theme"
 )
 
-// RenderReport picks a view from r and writes the rendered string to w.
-// Batch arrival mode: caller has the complete Report.
-func RenderReport(w io.Writer, r report.Report, t theme.Theme, width int) error {
-	return RenderReportMode(w, r, t, width, ModeHuman)
-}
-
-// RenderReportMode is RenderReport with an explicit audience mode.
-func RenderReportMode(w io.Writer, r report.Report, t theme.Theme, width int, mode Mode) error {
-	return RenderReportModeWithExpand(w, r, t, width, mode, expandSet{})
-}
-
-// RenderReportModeWithExpand is RenderReportMode plus an --expand set.
-// LLM mode ignores the set (clusters always render fully).
+// RenderReportModeWithExpand picks a view from r for the audience mode
+// and the --expand set, and writes the rendered string to w. Batch
+// arrival mode: caller has the complete Report. LLM mode ignores the set
+// (clusters always render fully).
 func RenderReportModeWithExpand(w io.Writer, r report.Report, t theme.Theme, width int, mode Mode, expand expandSet) error {
 	out := Render(PickViewModeWithExpand(r, mode, expand), t, width)
 	if out == "" {
@@ -34,13 +25,13 @@ func RenderReportModeWithExpand(w io.Writer, r report.Report, t theme.Theme, wid
 }
 
 // RenderStream consumes successive Report snapshots from ch and emits a
-// fresh PickView+Render per snapshot, separated by blank lines. The
+// fresh PickViewMode+Render per snapshot, separated by blank lines. The
 // final snapshot received before ch closes IS the final summary — same
 // renderer, same code path as batch. No footer, no terminal-state
 // machinery: live mode is just batch repeated.
 //
 // The choice of report.Report (whole-snapshot) over a per-event channel
-// is deliberate: PickView's thresholds are total-driven, so the renderer
+// is deliberate: PickViewMode's thresholds are total-driven, so the renderer
 // would otherwise re-implement parser accumulation. Parsers stream
 // snapshots at natural boundaries (per-package finish for testjson,
 // per-run for sarif).

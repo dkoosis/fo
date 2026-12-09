@@ -47,7 +47,7 @@ type streamOpts struct {
 
 // runStream pumps go test -json events into per-package Report snapshots and
 // hands them to view.RenderStream. One channel send per finished package
-// keeps PickView's total-driven thresholds meaningful. Cancellation (SIGINT)
+// keeps PickViewMode's total-driven thresholds meaningful. Cancellation (SIGINT)
 // closes the underlying reader so blocked Reads unblock promptly — fo-op6.
 func runStream(opts streamOpts) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -89,7 +89,7 @@ func runStreamCtx(ctx context.Context, opts streamOpts) int {
 		defer close(snapshots)
 		r, parseErr := runTestJSONPipeline(ctx, stdin, br, func(snap report.Report) {
 			// Emit a snapshot only at package-finish events. Per-test
-			// events would flood RenderStream and PickView. Apply the
+			// events would flood RenderStream and PickViewMode. Apply the
 			// streaming ruleset so findings don't flicker into the
 			// terminal and then disappear in the final summary (fo-2sk).
 			if streamRuleset != nil {

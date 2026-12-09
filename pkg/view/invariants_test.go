@@ -43,7 +43,7 @@ func TestInvariant_LeaderboardRowsUniqueByLabel(t *testing.T) {
 	// fires (top-3 share = 50%) and must produce exactly 1 row OR
 	// fall through to a non-Leaderboard view.
 	r := report.Report{Findings: findingsAcross(6, 1, 1, report.SeverityWarning, 1)}
-	got := view.PickView(r)
+	got := view.PickViewMode(r, view.ModeHuman)
 	lb, ok := got.(view.Leaderboard)
 	if !ok {
 		// Falling through to bullet/grouped is also acceptable —
@@ -83,7 +83,7 @@ func TestInvariant_LeaderboardTotalMatchesRowSum(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			lb, ok := view.PickView(report.Report{Findings: c.findings}).(view.Leaderboard)
+			lb, ok := view.PickViewMode(report.Report{Findings: c.findings}, view.ModeHuman).(view.Leaderboard)
 			if !ok {
 				return
 			}
@@ -104,8 +104,8 @@ func TestInvariant_LeaderboardTotalMatchesRowSum(t *testing.T) {
 // fields (if a future ViewSpec adds one) compare correctly.
 func TestInvariant_PickViewDeterministic(t *testing.T) {
 	r := report.Report{Findings: findingsAcross(12, 4, 3, report.SeverityWarning, 1)}
-	a := view.PickView(r)
-	b := view.PickView(r)
+	a := view.PickViewMode(r, view.ModeHuman)
+	b := view.PickViewMode(r, view.ModeHuman)
 	if !reflect.DeepEqual(a, b) {
 		t.Fatalf("PickView nondeterministic:\n  a=%#v\n  b=%#v", a, b)
 	}
@@ -122,11 +122,11 @@ func TestInvariant_PickViewSmokeGrid(t *testing.T) {
 					name := fmt.Sprintf("n=%d/rules=%d/pkgs=%d/sev=%s", n, rules, pkgs, sev)
 					t.Run(name, func(t *testing.T) {
 						if n == 0 {
-							_ = view.PickView(report.Report{})
+							_ = view.PickViewMode(report.Report{}, view.ModeHuman)
 							return
 						}
 						r := report.Report{Findings: findingsAcross(n, rules, pkgs, sev, 1)}
-						got := view.PickView(r)
+						got := view.PickViewMode(r, view.ModeHuman)
 						if got == nil {
 							t.Fatalf("PickView returned nil for %s", name)
 						}
@@ -144,9 +144,9 @@ func TestInvariant_BulletPreservesItemCount(t *testing.T) {
 	// existing TestPickView_Leaderboard_FlatDistribution_FallsThrough).
 	findings := findingsAcross(9, 1, 1, report.SeverityWarning, 1)
 	r := report.Report{Findings: findings}
-	got, ok := view.PickView(r).(view.Bullet)
+	got, ok := view.PickViewMode(r, view.ModeHuman).(view.Bullet)
 	if !ok {
-		t.Fatalf("want Bullet for flat distribution, got %T", view.PickView(r))
+		t.Fatalf("want Bullet for flat distribution, got %T", view.PickViewMode(r, view.ModeHuman))
 	}
 	if len(got.Items) != len(findings) {
 		t.Fatalf("Bullet has %d items; want %d", len(got.Items), len(findings))
@@ -159,9 +159,9 @@ func TestInvariant_GroupedPreservesItemCount(t *testing.T) {
 	// > 10 findings triggers Grouped when SmallMultiples doesn't fit.
 	// Use 11 findings across 1 package so SmallMultiples is rejected.
 	findings := findingsAcross(11, 1, 1, report.SeverityWarning, 1)
-	got, ok := view.PickView(report.Report{Findings: findings}).(view.Grouped)
+	got, ok := view.PickViewMode(report.Report{Findings: findings}, view.ModeHuman).(view.Grouped)
 	if !ok {
-		t.Skipf("picker chose %T not Grouped — invariant not applicable", view.PickView(report.Report{Findings: findings}))
+		t.Skipf("picker chose %T not Grouped — invariant not applicable", view.PickViewMode(report.Report{Findings: findings}, view.ModeHuman))
 	}
 	var total int
 	for _, s := range got.Sections {
@@ -178,7 +178,7 @@ func TestInvariant_GroupedPreservesItemCount(t *testing.T) {
 // Leaderboard the threshold needs re-tuning.
 func TestInvariant_LeaderboardThresholdSane(t *testing.T) {
 	r := report.Report{Findings: findingsAcross(10, 5, 1, report.SeverityWarning, 1)}
-	got := view.PickView(r)
+	got := view.PickViewMode(r, view.ModeHuman)
 	if _, ok := got.(view.Leaderboard); ok {
 		t.Fatalf("threshold may need re-tuning post-aggregation: got Leaderboard for 10/5 diverse mix; want fall-through. Picked %T", got)
 	}

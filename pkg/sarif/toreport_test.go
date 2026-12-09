@@ -17,7 +17,7 @@ func TestToReport_GolangciLintFixture(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
-	doc, err := sarif.Read(bytes.NewReader(data))
+	doc, err := sarif.ReadBytes(data)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestToReport_DeterministicFingerprint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
-	doc, err := sarif.Read(bytes.NewReader(data))
+	doc, err := sarif.ReadBytes(data)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestToReportWithMeta_StampsDataHash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
-	doc, err := sarif.Read(bytes.NewReader(data))
+	doc, err := sarif.ReadBytes(data)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestToReport_FixCommandPassthrough(t *testing.T) {
 	b := sarif.NewBuilder("gofmt", "")
 	b.AddResultWithFix("needs-formatting", "warning", "needs formatting", "bad.go", 0, 0, wantCmd)
 
-	r := sarif.ToReport(b.Document())
+	r := sarif.ToReport(writtenDoc(t, b))
 	if len(r.Findings) != 1 {
 		t.Fatalf("expected 1 finding, got %d", len(r.Findings))
 	}
@@ -163,11 +163,26 @@ func TestToReport_NoFix_EmptyFixCommand(t *testing.T) {
 	b := sarif.NewBuilder("govet", "")
 	b.AddResult("printf", "warning", "wrong arg", "main.go", 5, 0)
 
-	r := sarif.ToReport(b.Document())
+	r := sarif.ToReport(writtenDoc(t, b))
 	if len(r.Findings) != 1 {
 		t.Fatalf("expected 1 finding, got %d", len(r.Findings))
 	}
 	if got := r.Findings[0].FixCommand; got != "" {
 		t.Errorf("Finding.FixCommand = %q, want empty for result without fix", got)
 	}
+}
+
+// writtenDoc returns the document b writes, read back the way fo reads a
+// wrapper's output: WriteTo, then ReadBytes.
+func writtenDoc(t *testing.T, b *sarif.Builder) *sarif.Document {
+	t.Helper()
+	var buf bytes.Buffer
+	if _, err := b.WriteTo(&buf); err != nil {
+		t.Fatalf("WriteTo: %v", err)
+	}
+	doc, err := sarif.ReadBytes(buf.Bytes())
+	if err != nil {
+		t.Fatalf("ReadBytes: %v", err)
+	}
+	return doc
 }

@@ -18,22 +18,10 @@ import (
 	"github.com/dkoosis/fo/pkg/report"
 )
 
-// Status represents the outcome of a test package.
-type Status string
-
-// Status values returned by TestPackageResult.Status.
-const (
-	StatusPass Status = "pass"
-	StatusFail Status = "fail"
-	StatusSkip Status = "skip"
-)
-
 // Action is a TestEvent.Action value from `go test -json`.
 type Action string
 
-// TestEvent.Action values from `go test -json`. pass/fail/skip share the
-// same string values as the Status constants above but are a distinct
-// type — an Action describes one event, a Status summarizes a package.
+// TestEvent.Action values from `go test -json`.
 const (
 	ActionStart       Action = "start"
 	ActionRun         Action = "run"
@@ -97,20 +85,4 @@ type FailedTest struct {
 	// built directly rather than through the aggregator (e.g. in tests) —
 	// and ToReport computes it on demand in that case.
 	StructuralDiffChecked bool
-}
-
-// TotalTests returns the total number of tests in this package.
-func (r *TestPackageResult) TotalTests() int {
-	return r.Passed + r.Failed + r.Skipped
-}
-
-// Status returns StatusPass, StatusFail, or StatusSkip for the package.
-func (r *TestPackageResult) Status() Status {
-	if r.BuildError != "" || r.Panicked || r.Failed > 0 {
-		return StatusFail
-	}
-	if r.Passed == 0 && r.Skipped > 0 {
-		return StatusSkip
-	}
-	return StatusPass
 }

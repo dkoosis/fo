@@ -59,7 +59,7 @@ func Dir() string {
 // tests mutated directly to inject a fake, which forced those tests to
 // run serially (a parallel test could observe another test's fake).
 // Every path-deriving free function (Path, MetricsHistoryPath,
-// RunLogPath, SnapshotPath, FullLogPath) and every durable-write free
+// RunLogPath, SnapshotPath) and every durable-write free
 // function (Save, SaveRunLog, SaveSnapshot, SaveFullLog) is a thin
 // wrapper over a stateStore method, so a caller that needs to inject
 // behavior — tests, mainly — builds its own stateStore value instead of

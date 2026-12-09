@@ -18,7 +18,7 @@ type Frame struct {
 // progressively, the way a viewer would watch it unfold.
 //
 // render converts a (partial) Scene to its screen form — pass
-// view.RenderSceneHumanString or RenderSceneLLMString. delay assigns the
+// view.RenderSceneHumanString. delay assigns the
 // wait before each beat; a nil delay means every frame plays immediately
 // (Delay 0). Cast does not import the view layer; the renderer is
 // injected to avoid a cycle.
