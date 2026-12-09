@@ -29,13 +29,13 @@ func sampleReport() report.Report {
 }
 
 // TestRenderStream_FinalEqualsBatch — streaming with one final snapshot
-// produces the same output as RenderReport on that snapshot.
+// produces the same output as batch rendering on that snapshot.
 func TestRenderStream_FinalEqualsBatch(t *testing.T) {
 	r := sampleReport()
 	tm := theme.Mono()
 
 	var batch bytes.Buffer
-	if err := view.RenderReport(&batch, r, tm, 80); err != nil {
+	if err := view.RenderReportModeWithExpand(&batch, r, tm, 80, view.ModeHuman, view.NewExpandSet(nil)); err != nil {
 		t.Fatalf("batch: %v", err)
 	}
 
@@ -151,7 +151,7 @@ func TestRenderStream_CleanReport(t *testing.T) {
 	tm := theme.Mono()
 
 	var batch bytes.Buffer
-	if err := view.RenderReport(&batch, r, tm, 80); err != nil {
+	if err := view.RenderReportModeWithExpand(&batch, r, tm, 80, view.ModeHuman, view.NewExpandSet(nil)); err != nil {
 		t.Fatalf("batch: %v", err)
 	}
 

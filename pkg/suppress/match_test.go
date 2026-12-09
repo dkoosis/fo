@@ -30,27 +30,20 @@ func TestMatchGlob(t *testing.T) {
 	}
 }
 
-func TestRulesetMatch(t *testing.T) {
-	rs := NewRuleset([]Suppression{
-		{RuleID: "SA1019", Glob: "**"},
-		{RuleID: ruleG115, Glob: globLegacyStar},
-	})
+func TestSuppressionMatches(t *testing.T) {
+	anyPath := Suppression{RuleID: "SA1019", Glob: "**"}
+	legacy := Suppression{RuleID: ruleG115, Glob: globLegacyStar}
 
-	if i := rs.Match("SA1019", "anywhere/file.go"); i != 0 {
-		t.Errorf("SA1019 anywhere: got %d, want 0", i)
+	if !anyPath.Matches("SA1019", "anywhere/file.go") {
+		t.Error("SA1019 anywhere: want match")
 	}
-	if i := rs.Match(ruleG115, "internal/legacy/x.go"); i != 1 {
-		t.Errorf("G115 legacy: got %d, want 1", i)
+	if !legacy.Matches(ruleG115, "internal/legacy/x.go") {
+		t.Error("G115 legacy: want match")
 	}
-	if i := rs.Match(ruleG115, "internal/modern/x.go"); i != -1 {
-		t.Errorf("G115 modern: got %d, want -1", i)
+	if legacy.Matches(ruleG115, "internal/modern/x.go") {
+		t.Error("G115 modern: want no match")
 	}
-	if i := rs.Match("UNKNOWN", "x.go"); i != -1 {
-		t.Errorf("UNKNOWN: got %d, want -1", i)
-	}
-
-	var nilRS *Ruleset
-	if i := nilRS.Match("X", "y"); i != -1 {
-		t.Errorf("nil ruleset: got %d, want -1", i)
+	if anyPath.Matches("UNKNOWN", "x.go") {
+		t.Error("UNKNOWN rule: want no match")
 	}
 }

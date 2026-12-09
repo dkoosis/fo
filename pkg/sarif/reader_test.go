@@ -12,7 +12,7 @@ const wantVersion = "2.1.0"
 const minimalSARIF = `{"version":"` + wantVersion + `","runs":[{"tool":{"driver":{"name":"test"}},"results":[]}]}`
 
 func TestRead_ValidDocument(t *testing.T) {
-	doc, err := Read(strings.NewReader(minimalSARIF))
+	doc, err := ReadBytes([]byte(minimalSARIF))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -40,7 +40,7 @@ func assertMinimalDoc(t *testing.T, doc *Document) {
 
 func TestRead_ValidWithTrailingWhitespace(t *testing.T) {
 	input := minimalSARIF + "   \n\t\n  "
-	doc, err := Read(strings.NewReader(input))
+	doc, err := ReadBytes([]byte(input))
 	if err != nil {
 		t.Fatalf("trailing whitespace should be accepted, got error: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestRead_ValidWithTrailingWhitespace(t *testing.T) {
 func TestRead_TrailingPlainText(t *testing.T) {
 	// golangci-lint v2 appends a text summary after SARIF — tolerate it.
 	input := minimalSARIF + "\n1 issues:\n* gocognit: 1\n"
-	doc, err := Read(strings.NewReader(input))
+	doc, err := ReadBytes([]byte(input))
 	if err != nil {
 		t.Fatalf("trailing plain text should be accepted, got error: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestRead_TrailingPlainText(t *testing.T) {
 func TestRead_TrailingJSONObject(t *testing.T) {
 	// Trailing JSON is tolerated — we only care about the first SARIF document.
 	input := minimalSARIF + `{"extra":"object"}`
-	doc, err := Read(strings.NewReader(input))
+	doc, err := ReadBytes([]byte(input))
 	if err != nil {
 		t.Fatalf("trailing JSON should be accepted, got error: %v", err)
 	}
@@ -74,14 +74,14 @@ func TestRead_TrailingJSONObject(t *testing.T) {
 }
 
 func TestRead_InvalidJSON(t *testing.T) {
-	_, err := Read(strings.NewReader(`not json`))
+	_, err := ReadBytes([]byte(`not json`))
 	if err == nil {
 		t.Fatal("expected error for invalid JSON, got nil")
 	}
 }
 
 func TestRead_MissingVersion(t *testing.T) {
-	_, err := Read(strings.NewReader(`{"runs":[]}`))
+	_, err := ReadBytes([]byte(`{"runs":[]}`))
 	if err == nil {
 		t.Fatal("expected error for missing version, got nil")
 	}
@@ -137,7 +137,7 @@ func TestReadBytes_DepthBomb(t *testing.T) {
 func TestRead_DepthBomb(t *testing.T) {
 	depth := maxNestingDepth + 50
 	bomb := strings.Repeat("[", depth) + strings.Repeat("]", depth)
-	_, err := Read(strings.NewReader(bomb))
+	_, err := ReadBytes([]byte(bomb))
 	if !errors.Is(err, errNestingTooDeep) {
 		t.Fatalf("expected errNestingTooDeep, got %v", err)
 	}

@@ -50,7 +50,7 @@ func TestBuilder_MultipleResults(t *testing.T) {
 	b.AddResult("r1", "error", "msg1", "a.go", 1, 0)
 	b.AddResult("r2", LevelWarning, "msg2", "b.go", 2, 5)
 
-	doc := b.Document()
+	doc := b.doc
 	if len(doc.Runs[0].Results) != 2 {
 		t.Errorf("expected 2 results, got %d", len(doc.Runs[0].Results))
 	}
@@ -61,7 +61,7 @@ func TestBuilder_Chaining(t *testing.T) {
 		AddResult("r1", "error", "m1", "a.go", 1, 0).
 		AddResult("r2", LevelWarning, "m2", "b.go", 2, 0)
 
-	doc := b.Document()
+	doc := b.doc
 	if len(doc.Runs[0].Results) != 2 {
 		t.Errorf("expected 2 results from chained calls, got %d", len(doc.Runs[0].Results))
 	}
@@ -106,7 +106,7 @@ func TestBuilder_AddResultWithFix_RoundTrip(t *testing.T) {
 	b := NewBuilder("gofmt", "")
 	b.AddResultWithFix("needs-formatting", LevelWarning, "needs formatting", "main.go", 0, 0, wantCmd)
 
-	doc := b.Document()
+	doc := b.doc
 	if len(doc.Runs) != 1 || len(doc.Runs[0].Results) != 1 {
 		t.Fatal("expected 1 run with 1 result")
 	}
@@ -120,7 +120,7 @@ func TestBuilder_AddResult_NoFix(t *testing.T) {
 	b := NewBuilder("govet", "")
 	b.AddResult("printf", LevelWarning, "wrong type", "main.go", 5, 3)
 
-	doc := b.Document()
+	doc := b.doc
 	got := doc.Runs[0].Results[0].FixCommand()
 	if got != "" {
 		t.Errorf("AddResult should produce empty FixCommand, got %q", got)
@@ -131,7 +131,7 @@ func TestBuilder_AddResultWithFix_EmptyCommand_NoFixAttached(t *testing.T) {
 	b := NewBuilder("govet", "")
 	b.AddResultWithFix("r1", LevelWarning, "msg", "f.go", 1, 0, "")
 
-	doc := b.Document()
+	doc := b.doc
 	res := doc.Runs[0].Results[0]
 	if len(res.Fixes) != 0 {
 		t.Errorf("empty fixCommand should produce no Fixes slice, got %d", len(res.Fixes))
