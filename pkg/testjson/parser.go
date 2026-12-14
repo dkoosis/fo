@@ -133,6 +133,12 @@ func copyBytes(b []byte) []byte {
 func drainLines(ctx context.Context, r io.ReadCloser, lines <-chan scanResult, fn func(TestEvent)) (int, error) {
 	var malformed int
 	for {
+		// select picks at random when both cases are ready, so check the
+		// context first: a cancelled run must never report a clean EOF.
+		if err := ctx.Err(); err != nil {
+			_ = r.Close()
+			return malformed, err //nolint:wrapcheck // callers compare against context.Canceled and DeadlineExceeded
+		}
 		select {
 		case <-ctx.Done():
 			_ = r.Close()
