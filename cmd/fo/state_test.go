@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -376,5 +377,54 @@ func TestWriteDiffDetail_LineZero_NoColon(t *testing.T) {
 	}
 	if !strings.Contains(out, "pkg/foo.go") {
 		t.Errorf("missing file in output: %q", out)
+	}
+}
+
+// TestRun_DiffComparesAgainstSameToolsLastRun runs lint SARIF, then go
+// test JSON, then the same SARIF through one state file. The third run
+// must compare against the first, not the go test run between them: its
+// unchanged findings are persistent, never flaky, and the go test run
+// resolves no lint findings.
+func TestRun_DiffComparesAgainstSameToolsLastRun(t *testing.T) {
+	sarifIn, err := os.ReadFile(fixturesRoot + "/golangci/issues.input.sarif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	testIn, err := os.ReadFile("testdata/demo/gotest-clean.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	t.Setenv("FO_STATE_DIR", dir)
+	stateFile := filepath.Join(dir, "last-run.json")
+
+	diffOf := func(in []byte) report.DiffSummary {
+		t.Helper()
+		var stdout, stderr bytes.Buffer
+		code := run([]string{flagFormat, formatJSON, flagStateFile, stateFile}, bytes.NewReader(in), &stdout, &stderr)
+		if code != 0 && code != 1 {
+			t.Fatalf("exit %d, stderr=%q", code, stderr.String())
+		}
+		var r report.Report
+		if err := json.Unmarshal(stdout.Bytes(), &r); err != nil {
+			t.Fatalf("decode json: %v\n%s", err, stdout.String())
+		}
+		if r.Diff == nil {
+			t.Fatalf("no diff in output:\n%s", stdout.String())
+		}
+		return *r.Diff
+	}
+
+	first := diffOf(sarifIn)
+	if len(first.New) == 0 {
+		t.Fatalf("fixture yields no findings; want some new on the first run")
+	}
+	if between := diffOf(testIn); len(between.Resolved) != 0 {
+		t.Errorf("go test run resolved %d lint findings; want 0", len(between.Resolved))
+	}
+	third := diffOf(sarifIn)
+	if third.PersistentCount != len(first.New) || len(third.Flaky) != 0 || len(third.New) != 0 || len(third.Resolved) != 0 {
+		t.Errorf("third run: persistent=%d flaky=%d new=%d resolved=%d; want persistent=%d and the rest 0",
+			third.PersistentCount, len(third.Flaky), len(third.New), len(third.Resolved), len(first.New))
 	}
 }

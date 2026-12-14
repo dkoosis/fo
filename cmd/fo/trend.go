@@ -47,7 +47,7 @@ func runTrend(args []string, stdout, stderr io.Writer) int {
 		total += c
 	}
 	if len(series) == 0 || total == 0 {
-		fmt.Fprintf(stderr, "fo trend: %s never appeared in the last %d run(s)\n", rule, len(series))
+		fmt.Fprintf(stderr, "fo trend: %s never appeared in the last %d run(s)\n", rule, len(rl.Entries))
 		return 2
 	}
 

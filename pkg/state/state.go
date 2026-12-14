@@ -22,7 +22,10 @@ import (
 
 // SchemaVersion is the on-disk envelope version. Bumped only on a
 // breaking shape change; readers reject unknown versions.
-const SchemaVersion = 1
+//
+// Version 2 added Run.Tool: history is kept and compared per tool, and a
+// version-1 file (whose runs carry no tool) is read as a fresh start.
+const SchemaVersion = 2
 
 // sidecarMaxBytes caps the size of any single sidecar file we read.
 // 16 MiB is well above any plausible run history; the cap is here to
@@ -30,12 +33,17 @@ const SchemaVersion = 1
 // OOM'ing fo.
 const sidecarMaxBytes = 16 << 20
 
-// MaxHistory bounds the number of prior runs kept in the file. Two is
+// MaxHistory bounds the number of prior runs kept for each tool. Two is
 // the minimum needed for flake detection (resolved at t-1, new at t,
 // requires t-2 to confirm the prior occurrence). Three gives one slot
 // of slack so a single transient run between two real states does not
 // blow away the signal.
 const MaxHistory = 3
+
+// maxRuns bounds the whole file across tools, so a stream of distinct
+// tool names cannot grow the sidecar without limit. Sixteen tools at
+// MaxHistory each is well past any real make qa.
+const maxRuns = MaxHistory * 16
 
 // DefaultPath is the relative sidecar location used when --state-file
 // is not supplied. Kept for compatibility with callers that record the
@@ -95,10 +103,12 @@ type File struct {
 
 // Run is one persisted prior run. Findings is a fingerprint-keyed map
 // from fingerprint to severity — the only fields the diff classifier
-// needs. Tests tracks failing test outcomes (key = testKey, value =
+// needs. Tool is the producing tool (Report.Tool); the classifier
+// compares a run only against earlier runs of the same tool. Tests tracks failing test outcomes (key = testKey, value =
 // "fail"|"panic"|"build_error"); passing and skipped tests are absent.
 type Run struct {
 	GeneratedAt time.Time           `json:"generated_at"`
+	Tool        string              `json:"tool,omitempty"`
 	DataHash    string              `json:"data_hash,omitempty"`
 	Findings    map[string]Severity `json:"findings"`
 	Tests       map[string]string   `json:"tests,omitempty"`
@@ -260,17 +270,26 @@ func Reset(path string) error {
 }
 
 // Append produces a new File with current pushed onto the front of
-// Runs and the slice trimmed to MaxHistory. The newest run is at index
-// 0; the oldest at index len-1. This ordering is load-bearing for the
-// flake classifier, which inspects Runs[0]..Runs[N] in temporal order.
+// Runs, keeping at most MaxHistory runs per tool and maxRuns overall.
+// The newest run is at index 0; the oldest at index len-1. This ordering
+// is load-bearing for the flake classifier, which inspects a tool's runs
+// in temporal order.
 func Append(prev *File, current Run) *File {
 	out := &File{Version: SchemaVersion}
-	out.Runs = append(out.Runs, current)
+	all := []Run{current}
 	if prev != nil {
-		out.Runs = append(out.Runs, prev.Runs...)
+		all = append(all, prev.Runs...)
 	}
-	if len(out.Runs) > MaxHistory {
-		out.Runs = out.Runs[:MaxHistory]
+	perTool := make(map[string]int)
+	for i := range all {
+		if len(out.Runs) == maxRuns {
+			break
+		}
+		if perTool[all[i].Tool] == MaxHistory {
+			continue
+		}
+		perTool[all[i].Tool]++
+		out.Runs = append(out.Runs, all[i])
 	}
 	return out
 }
@@ -315,6 +334,7 @@ func RunFromReport(r *report.Report) Run {
 	}
 	return Run{
 		GeneratedAt: ts,
+		Tool:        r.Tool,
 		DataHash:    r.DataHash,
 		Findings:    findings,
 		Tests:       tests,

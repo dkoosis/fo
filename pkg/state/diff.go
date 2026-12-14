@@ -53,7 +53,9 @@ type Diff struct {
 	FlakyTests    []Item `json:"flaky_tests"`
 }
 
-// Classify compares a current report against prior history. prev may be
+// Classify compares a current report against the prior runs of the same
+// tool (Report.Tool); runs of other tools in prev are ignored, so a make
+// qa that alternates tools still sees each tool's findings persist. prev may be
 // nil (no sidecar yet) — in that case every current finding is "new"
 // and nothing is resolved or flaky.
 //
@@ -63,7 +65,7 @@ type Diff struct {
 // degrades gracefully to new/persistent/resolved/regressed only.
 func Classify(prev *File, current *report.Report) Diff {
 	cur := RunFromReport(current)
-	prior, older := priorRuns(prev)
+	prior, older := priorRuns(prev, cur.Tool)
 	byFP := indexFindings(current.Findings)
 
 	var d Diff
@@ -94,7 +96,7 @@ func Classify(prev *File, current *report.Report) Diff {
 // populates d.NewFailures, d.FixedFailures, and d.FlakyTests.
 func classifyTests(d *Diff, prev *File, current *report.Report) {
 	curRun := RunFromReport(current)
-	prior, older := priorRuns(prev)
+	prior, older := priorRuns(prev, curRun.Tool)
 
 	// New and flaky failures: tests failing now.
 	for key, outcome := range curRun.Tests {
@@ -149,13 +151,21 @@ func makeTestItem(key, outcome string, c Class) Item {
 	}
 }
 
-// priorRuns extracts the immediate prior run and older history from prev.
-func priorRuns(prev *File) (prior Run, older []Run) {
-	if prev != nil && len(prev.Runs) > 0 {
-		prior = prev.Runs[0]
-		if len(prev.Runs) > 1 {
-			older = prev.Runs[1:]
+// priorRuns extracts tool's immediate prior run and its older history
+// from prev, skipping runs that other tools produced.
+func priorRuns(prev *File, tool string) (prior Run, older []Run) {
+	if prev == nil {
+		return prior, nil
+	}
+	var same []Run
+	for i := range prev.Runs {
+		if prev.Runs[i].Tool == tool {
+			same = append(same, prev.Runs[i])
 		}
+	}
+	if len(same) > 0 {
+		prior = same[0]
+		older = same[1:]
 	}
 	return prior, older
 }

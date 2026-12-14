@@ -173,10 +173,15 @@ func TestAppend_TrimsToMaxHistory(t *testing.T) {
 	t.Parallel()
 	prev := &File{Version: SchemaVersion}
 	for range MaxHistory + 5 {
-		prev = Append(prev, Run{Findings: map[string]Severity{}})
+		prev = Append(prev, Run{Tool: "lint", Findings: map[string]Severity{}})
+		prev = Append(prev, Run{Tool: "go test", Findings: map[string]Severity{}})
 	}
-	if len(prev.Runs) != MaxHistory {
-		t.Fatalf("want %d runs, got %d", MaxHistory, len(prev.Runs))
+	perTool := map[string]int{}
+	for _, r := range prev.Runs {
+		perTool[r.Tool]++
+	}
+	if perTool["lint"] != MaxHistory || perTool["go test"] != MaxHistory || len(prev.Runs) != 2*MaxHistory {
+		t.Fatalf("want %d runs per tool, got %v", MaxHistory, perTool)
 	}
 }
 
