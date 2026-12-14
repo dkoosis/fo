@@ -34,8 +34,12 @@ func sharedOutput(members []report.TestResult) (string, bool) {
 	if len(members) == 0 {
 		return "", false
 	}
-	first := members[0].Output
-	for i := 1; i < len(members); i++ {
+	var first string
+	for i := range members {
+		if i == 0 {
+			first = members[i].Output
+			continue
+		}
 		if members[i].Output != first {
 			return "", false
 		}
