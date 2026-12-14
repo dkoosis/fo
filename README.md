@@ -94,7 +94,7 @@ Use the exit code, not stdout parsing, to gate CI steps.
 
 ## Diff classification
 
-`fo` writes a sidecar at `.fo/last-run.json` after each run (override with `--state-file` or `FO_STATE_DIR`, disable with `--no-state`). The next run classifies each finding as **new**, **persistent**, or **fixed** by stable fingerprint, and surfaces those deltas in the rendered output.
+`fo` writes a sidecar at `.fo/last-run.json` after each run (override with `--state-file` or `FO_STATE_DIR`, disable with `--no-state`). Each tool is compared with its own last run, so a `make qa` that alternates tools still classifies each finding as **new**, **persistent**, or **fixed** by stable fingerprint, and surfaces those deltas in the rendered output.
 
 `fo state reset` clears the baseline.
 

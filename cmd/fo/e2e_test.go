@@ -255,7 +255,7 @@ func redactFullLogNotice(out []byte) []byte {
 // NEW block — matches a checked-in golden when a prior state is present.
 // Run with UPDATE_LLM_DIFF_GOLDEN=1 to regenerate.
 func TestE2E_LLMDiffGolden(t *testing.T) {
-	priorState := `{"version":1,"runs":[{"generated_at":"2026-01-01T00:00:00Z","findings":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa":"error"}}]}`
+	priorState := `{"version":2,"runs":[{"generated_at":"2026-01-01T00:00:00Z","tool":"golangci-lint","findings":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa":"error"}}]}`
 
 	raw, err := os.ReadFile(fixturesRoot + "/golangci/issues.input.sarif")
 	if err != nil {

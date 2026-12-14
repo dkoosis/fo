@@ -130,15 +130,26 @@ func SaveRunLog(path string, rl *RunLog) error {
 }
 
 // RuleSeries returns the per-run count of ruleID across the log, oldest
-// first — the input to a trend sparkline. A run with no occurrences
-// contributes 0 so gaps are visible rather than skipped.
+// first — the input to a trend sparkline. Only runs of a tool that has
+// reported ruleID at least once count, so a make qa that alternates a
+// linter with go test does not zig-zag the line to 0 on every test run.
+// A run of such a tool with no occurrences contributes 0, so gaps are
+// visible rather than skipped.
 func (rl *RunLog) RuleSeries(ruleID string) []int {
 	if rl == nil {
 		return nil
 	}
-	out := make([]int, len(rl.Entries))
+	tools := make(map[string]bool)
 	for i := range rl.Entries {
-		out[i] = rl.Entries[i].RuleCounts[ruleID]
+		if rl.Entries[i].RuleCounts[ruleID] > 0 {
+			tools[rl.Entries[i].Tool] = true
+		}
+	}
+	out := make([]int, 0, len(rl.Entries))
+	for i := range rl.Entries {
+		if tools[rl.Entries[i].Tool] {
+			out = append(out, rl.Entries[i].RuleCounts[ruleID])
+		}
 	}
 	return out
 }

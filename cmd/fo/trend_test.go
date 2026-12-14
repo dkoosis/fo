@@ -97,3 +97,24 @@ func TestRunReplay_AllWhenNoSince(t *testing.T) {
 		t.Errorf("want 2 runs listed, got %d lines", n)
 	}
 }
+
+// TestRunTrend_SkipsOtherToolsRuns: runs of a tool that never reports the
+// rule (go test between two lint runs) are left out, so the line does not
+// drop to 0 on every test run.
+func TestRunTrend_SkipsOtherToolsRuns(t *testing.T) {
+	seedRunLog(t,
+		state.RunLogEntry{Tool: "golangci-lint", RuleCounts: map[string]int{"SA1000": 2}},
+		state.RunLogEntry{Tool: "go test"},
+		state.RunLogEntry{Tool: "golangci-lint", RuleCounts: map[string]int{"SA1000": 2}},
+	)
+	var out, errBuf bytes.Buffer
+	if code := runTrend([]string{"SA1000"}, &out, &errBuf); code != 0 {
+		t.Fatalf("exit=%d stderr=%s", code, errBuf.String())
+	}
+	got := out.String()
+	for _, want := range []string{"flat", "runs 2"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("trend output missing %q\n%s", want, got)
+		}
+	}
+}
