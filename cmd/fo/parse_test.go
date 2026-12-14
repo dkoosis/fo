@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -188,5 +189,89 @@ func TestParseToReport_UnknownMultiplexFormat(t *testing.T) {
 		if !strings.Contains(msg, want) {
 			t.Errorf("error %q should contain %q", msg, want)
 		}
+	}
+}
+
+// clusterFailEvents returns go test -json events for three failing tests in
+// pkg that share one failure message, so the clusterer groups them.
+func clusterFailEvents(pkg string) string {
+	var b strings.Builder
+	for _, name := range []string{"TestA", "TestB", "TestC"} {
+		b.WriteString(`{"Action":"run","Package":"` + pkg + `","Test":"` + name + `"}` + "\n")
+		b.WriteString(`{"Action":"output","Package":"` + pkg + `","Test":"` + name + `","Output":"    a_test.go:10: connection refused\n"}` + "\n")
+		b.WriteString(`{"Action":"fail","Package":"` + pkg + `","Test":"` + name + `","Elapsed":0.01}` + "\n")
+	}
+	b.WriteString(`{"Action":"fail","Package":"` + pkg + `","Elapsed":0.03}` + "\n")
+	return b.String()
+}
+
+// TestRun_MultiplexKeepsClustersAndNotices verifies that clustered test
+// failures inside a multiplex testjson section render as a cluster in llm
+// mode and keep their clusters in json, and that a section's malformed-line
+// Notice reaches the merged Report. Regression test for fo-wwe.5: the
+// merge dropped sub.Clusters and sub.Notices, so clustered tests vanished.
+func TestRun_MultiplexKeepsClustersAndNotices(t *testing.T) {
+	input := "--- tool:gotest format:testjson ---\n" + clusterFailEvents("foo") +
+		"not-json-garbage\n" +
+		"--- tool:gotest2 format:testjson ---\n" + clusterFailEvents("bar")
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{flagFormat, formatLLM, flagNoState}, strings.NewReader(input), &stdout, &stderr); code != 1 {
+		t.Fatalf("llm exit: got %d, want 1; stderr: %s", code, stderr.String())
+	}
+	out := stdout.String()
+	if !strings.Contains(out, "cluster ") {
+		t.Fatalf("llm output should render the cluster, got:\n%s", out)
+	}
+	for _, name := range []string{"TestA", "TestB", "TestC"} {
+		if !strings.Contains(out, name) {
+			t.Errorf("llm output should name %s, got:\n%s", name, out)
+		}
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	_ = run([]string{flagFormat, formatJSON, flagNoState}, strings.NewReader(input), &stdout, &stderr)
+	var got struct {
+		Tests []struct {
+			Test      string `json:"test"`
+			ClusterID string `json:"cluster_id"`
+		} `json:"tests"`
+		Clusters []struct {
+			ID string `json:"id"`
+		} `json:"clusters"`
+		Notices []string `json:"notices"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("json output: %v\n%s", err, stdout.String())
+	}
+	if len(got.Clusters) == 0 {
+		t.Fatalf("json output should keep clusters, got:\n%s", stdout.String())
+	}
+	ids := map[string]bool{}
+	for _, c := range got.Clusters {
+		ids[c.ID] = true
+	}
+	clustered := 0
+	for _, tr := range got.Tests {
+		if tr.ClusterID == "" {
+			continue
+		}
+		clustered++
+		if !ids[tr.ClusterID] {
+			t.Errorf("test %s has cluster_id %q with no matching cluster", tr.Test, tr.ClusterID)
+		}
+	}
+	if clustered != 6 {
+		t.Errorf("clustered tests: got %d, want 6", clustered)
+	}
+	found := false
+	for _, n := range got.Notices {
+		if strings.Contains(n, "malformed") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("notices %v should record the malformed line", got.Notices)
 	}
 }

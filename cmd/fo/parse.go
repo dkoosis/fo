@@ -293,7 +293,8 @@ func parseTestJSONTolerant(input []byte, stderr io.Writer) (*report.Report, erro
 }
 
 // parseMultiplex parses a multi-tool delimited stream and merges every
-// section's findings/tests into one Report. Per-section parse failures
+// section's findings, tests and notices into one Report, then clusters the
+// merged tests. Per-section parse failures
 // surface as synthetic error-severity findings so silent crashes can't
 // masquerade as a clean run.
 func parseMultiplex(input []byte, stderr io.Writer) (*report.Report, error) {
@@ -330,10 +331,14 @@ func parseMultiplex(input []byte, stderr io.Writer) (*report.Report, error) {
 		}
 		merged.Findings = append(merged.Findings, sub.Findings...)
 		merged.Tests = append(merged.Tests, sub.Tests...)
+		merged.Notices = append(merged.Notices, sub.Notices...)
 		if sub.GeneratedAt.After(merged.GeneratedAt) {
 			merged.GeneratedAt = sub.GeneratedAt
 		}
 	}
+	// Cluster the merged tests as one set: each section's own Clusters are
+	// dropped because their IDs can collide and groups can span sections.
+	testjson.Recluster(merged)
 	return merged, nil
 }
 
