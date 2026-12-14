@@ -126,6 +126,18 @@ func failedTestResult(pkgName string, ft FailedTest) report.TestResult {
 	}
 }
 
+// Recluster clears every test's ClusterID and Report.Clusters, then
+// clusters r's failing tests afresh. Use it after merging tests from
+// several Reports (e.g. multiplex sections): concatenating each Report's
+// Clusters would miss groups that span sections and could collide IDs.
+func Recluster(r *report.Report) {
+	r.Clusters = nil
+	for i := range r.Tests {
+		r.Tests[i].ClusterID = ""
+	}
+	attachClusters(r)
+}
+
 // attachClusters runs the failure clusterer over failing tests in r and
 // stamps Test.ClusterID + Report.Clusters. Singletons (clusters with one
 // member) carry no ClusterID and are omitted from Report.Clusters — only

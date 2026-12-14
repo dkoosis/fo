@@ -399,6 +399,9 @@ func pickBullet(r report.Report, mode Mode, expand expandSet) Bullet {
 		items = append(items, findingItem(r.Findings[i]))
 	}
 	clustered, singletons := partitionTests(r.Tests)
+	// A test whose ClusterID names no Cluster would otherwise vanish:
+	// render it as a singleton instead.
+	singletons = append(singletons, orphanedClusterMembers(r.Tests, r.Clusters)...)
 	// Iterate Report.Clusters order (set by pkg/cluster: member-count desc, ID asc).
 	for _, c := range r.Clusters {
 		members := clustered[c.ID]

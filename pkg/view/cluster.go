@@ -24,6 +24,23 @@ func partitionTests(tests []report.TestResult) (map[string][]report.TestResult, 
 	return clustered, singletons
 }
 
+// orphanedClusterMembers returns, in source order, the tests whose
+// ClusterID matches no entry in clusters, so the renderer can show them as
+// singletons rather than drop them.
+func orphanedClusterMembers(tests []report.TestResult, clusters []report.Cluster) []report.TestResult {
+	known := make(map[string]bool, len(clusters))
+	for _, c := range clusters {
+		known[c.ID] = true
+	}
+	var out []report.TestResult
+	for i := range tests {
+		if id := tests[i].ClusterID; id != "" && !known[id] {
+			out = append(out, tests[i])
+		}
+	}
+	return out
+}
+
 // sharedOutput reports whether every member's raw Output is byte-equal.
 // On match: returns the shared Output and true.
 // On any divergence (or empty input): returns "" and false.

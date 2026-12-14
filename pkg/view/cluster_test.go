@@ -385,3 +385,28 @@ func TestRender_ClusterThemeParity(t *testing.T) {
 		}
 	}
 }
+
+// TestPickBullet_OrphanClusterIDRendersAsSingleton verifies that a test
+// whose ClusterID matches no Report.Clusters entry still renders, as a
+// singleton, rather than vanishing (fo-wwe.5).
+func TestPickBullet_OrphanClusterIDRendersAsSingleton(t *testing.T) {
+	r := report.Report{
+		Tests: []report.TestResult{
+			{Test: "TA", Outcome: report.OutcomeFail, ClusterID: "c-missing", Output: "boom"},
+			{Test: "TB", Outcome: report.OutcomeFail, ClusterID: "c-missing", Output: "boom"},
+		},
+	}
+	spec := PickViewModeWithExpand(r, ModeLLM, newExpandSet(nil))
+	b, ok := spec.(Bullet)
+	if !ok {
+		t.Fatalf("expected Bullet, got %T", spec)
+	}
+	if got := len(b.Items); got != 2 {
+		t.Fatalf("Items len: got %d, want 2 singletons", got)
+	}
+	for i, it := range b.Items {
+		if it.Cluster != nil {
+			t.Errorf("item %d: expected singleton, got cluster", i)
+		}
+	}
+}
