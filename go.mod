@@ -2,7 +2,7 @@ module github.com/dkoosis/fo
 
 go 1.26.3
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/charmbracelet/lipgloss v1.1.1
