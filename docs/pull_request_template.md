@@ -6,9 +6,9 @@
 
 ## Beads
 
-Closes: <bead-ids, comma-separated — or "none">
+Closes: <bead-id — one Closes: line per bead, or "none">
 
-<!-- On merge, close these: bd close <ids> --reason "merged #<PR> (<sha>)". See .claude/rules/CLAUDE.md. -->
+<!-- sdlc merge closes these beads; do not run bd close after a merge. See .claude/rules/CLAUDE.md. -->
 
 ## Notes
 
